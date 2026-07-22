@@ -1,0 +1,120 @@
+# Registro de Actividades y Plan de Ejecución (Audit Log)
+
+Este documento contiene la bitácora detallada de todas las actividades, estructuras creadas y archivos desarrollados para el proyecto **YT Prompt & Document Miner**.
+
+---
+
+## Historial de Actividades Realizadas
+
+### Fecha: 2026-07-20
+
+#### 1. Análisis de Requisitos y Planificación
+- **Requerimiento**: Crear una aplicación capaz de analizar los 20 vídeos más recientes de uno o más canales de YouTube, extrayendo en la descripción y comentario fijado enlaces a documentos (Google Docs, Notion, GitHub, etc.) o prompts de IA, y compilándolos en formatos CSV y XLSX.
+- **Creación de Plan de Implementación**: Elaboración del plan en `implementation_plan.md` y aprobación automática.
+
+#### 2. Desarrollo del Motor de Extracción (`extractor.py`)
+- Implementación de normalización de canales de YouTube (soporte para `@handle`, URLs completas y IDs de canal).
+- Integración de la biblioteca `yt-dlp` para la extracción eficiente de metadatos de vídeos sin requerir clave de API.
+- Creación de expresiones regulares (Regex) para la detección de:
+  - URLs de Google Docs / Google Sheets / Google Drive
+  - Páginas y bases de datos de Notion
+  - Repositorios y Gists de GitHub
+  - Chats compartidos de ChatGPT, Claude y HuggingFace
+  - Documentos PDF y alojamientos en la nube (OneDrive, Dropbox)
+  - Bloques de prompts en texto plano (código markdown, etiquetas `Prompt:`, `Instrucciones:`, etc.)
+- Extracción tanto de la **descripción** como del **comentario fijado** del vídeo.
+
+#### 3. Desarrollo del Módulo de Exportación (`exporter.py`)
+- Implementación de `export_to_csv`:
+  - Salida con codificación `utf-8-sig` (BOM) para garantizar la correcta visualización de caracteres especiales y acentos en español en Microsoft Excel.
+- Implementación de `export_to_xlsx`:
+  - Uso de `openpyxl` para crear libros de Excel con diseño personalizado.
+  - Formato de encabezados en tema oscuro, rejilla visible, ajuste automático de ancho de columnas e hipervínculos dinámicos en las URLs.
+
+#### 4. Desarrollos del Servidor Web Backend (`app.py`)
+- Configuración de la aplicación Web en **Flask**.
+- Creación de endpoints API:
+  - `POST /api/analyze`: Inicia la tarea de análisis asíncrona en un hilo secundario.
+  - `GET /api/stream/<task_id>`: Transmisión en tiempo real de progresos y logs mediante **Server-Sent Events (SSE)**.
+  - `GET /api/results/<task_id>`: Retorna los datos estructurados extraídos en formato JSON.
+  - `GET /api/export/csv/<task_id>` y `GET /api/export/xlsx/<task_id>`: Descargas directas de los archivos generados.
+
+#### 5. Desarrollo de la Interfaz de Usuario Frontend (`/static`)
+- `static/index.html`: Estructura HTML5 semántica con diseño responsivo, KPIs informativos, tabla interactiva, filtros por categoría y origen, e inspector modal de prompts.
+- `static/style.css`: Estilo estético premium en modo oscuro con efectos *glassmorphic*, gradientes animados y distintivos visuales.
+- `static/app.js`: Lógica cliente en JavaScript puro (Vanilla JS) para interacción asíncrona con la API, recepción de eventos SSE en tiempo real y renderizado fluido.
+
+#### 6. Lanzadores y Scripts de Ejecución
+- `run.py`: Script en Python que levanta el servidor local y abre automáticamente el navegador en `http://127.0.0.1:8000`.
+- `run.bat`: Script ejecutable en 1 clic para usuarios en Windows.
+
+#### 7. Documentación Completa en `/documentos`
+- `documentos/PLAN_DE_PROYECTO.md`
+- `documentos/GUIA_DE_USO.md`
+- `documentos/REGISTRO_ACTIVIDADES.md`
+
+---
+
+## Archivos Creados en el Espacio de Trabajo (`f:\Utilidades varias`)
+
+```
+f:\Utilidades varias/
+├── CLAUDE.md                 ← Reglas de oro del proyecto
+├── app.py
+├── extractor.py
+├── exporter.py
+├── run.py
+├── run.bat
+├── static/
+│   ├── index.html
+│   ├── style.css
+│   └── app.js
+└── documentos/
+    ├── PLAN_DE_PROYECTO.md
+    ├── GUIA_DE_USO.md
+    └── REGISTRO_ACTIVIDADES.md
+```
+
+---
+
+## Actualización: 2026-07-20 (Sesión 2)
+
+### 8. Inclusión de Descripción del Vídeo y Comentario Fijado como Campos Seleccionables
+- **`extractor.py`**: Cada registro extraído ahora incluye los campos `description` (descripción completa del vídeo) y `pinned_comment` (texto íntegro del comentario fijado).
+- **`exporter.py`**: Las exportaciones CSV y XLSX incluyen dos nuevas columnas: **"Descripción del Vídeo"** y **"Comentario Fijado"**, con formato adecuado (wrap text en Excel).
+- **`static/index.html`**: La tabla de resultados muestra dos columnas adicionales con vista previa truncada y tooltip. El modal de detalle incluye textareas dedicadas para la descripción y el comentario fijado.
+- **`static/app.js`**: Renderizado de las nuevas columnas, carga de los campos en el modal, y extensión del filtro de búsqueda para incluir estos campos.
+
+### 9. Creación de `CLAUDE.md` (Reglas de Oro)
+- Creación del archivo `CLAUDE.md` en la raíz del proyecto con las directrices obligatorias:
+  - Idioma español en toda la interfaz, documentación y mensajes.
+  - Estándares de documentación y checklist de cambios.
+  - Arquitectura del proyecto y convenciones de código.
+  - Prohibiciones explícitas (no frameworks JS/CSS, no API keys, etc.).
+
+### 10. Actualización de Documentación Completa
+- **`documentos/PLAN_DE_PROYECTO.md`**: Actualizada la sección de columnas exportadas (ahora 11 columnas).
+- **`documentos/GUIA_DE_USO.md`**: Actualizadas las instrucciones paso a paso reflejando las nuevas columnas y el modal mejorado. Añadida sección de notas para desarrolladores.
+- **`documentos/REGISTRO_ACTIVIDADES.md`**: Añadida esta entrada con el detalle de todos los cambios.
+
+### Actualización: 2026-07-21 (Sesión 3)
+
+#### 11. Implementación de Fallback para Subtítulos con IA Local
+- **`extractor.py`**: Añadida lógica de contingencia (`obtener_transcripcion_audio`) para transcribir el audio de los vídeos cuando la API principal falla o tiene los subtítulos deshabilitados.
+- Se ha integrado **`yt-dlp`** para descargar el audio (mp3).
+- Se ha integrado **`openai-whisper`** (modelo `base`) para transcribir el audio localmente en español, manteniendo el proceso 100% gratuito.
+- Se implementó una caché global para el modelo Whisper (`_whisper_model`) para acelerar el procesamiento de múltiples vídeos sin tener que recargar el modelo en memoria.
+- **`documentos/PL_20260721_0757.md`**: Plan de implementación creado en el repositorio.
+
+### Actualización: 2026-07-22 (Sesión 4)
+
+#### 12. Preparación de Infraestructura para Despliegue en la Nube
+- **`requirements.txt`**: Generado archivo de requisitos congelado con versiones compatibles para servidores cloud (Flask, yt-dlp, whisper, torch, gunicorn, openpyxl, pandas).
+- **`Dockerfile`**: Creado contenedor ligero basado en `python:3.11-slim` con `ffmpeg` instalado para compilación en la nube.
+- **`render.yaml`**: Archivo de configuración para despliegue automatizado en 1-clic en Render.com.
+- **`documentos/GUIA_DESPLIEGUE_NUBE.md`**: Guía detallada en español paso a paso para desplegar en Render, Railway o VPS propio.
+- **`documentos/GUIA_DESPLIEGUE_CONTABO.md`**: Guía detallada para despliegue específico en VPS Linux Contabo (coexistencia con Nginx, Docker y clonación de configuración de Antigravity IDE).
+- **`documentos/vps_contabo.md`**: Guía paso a paso en bloques de código listos para copiar y pegar (Terminal Windows -> Contabo VPS -> Nginx Proxy -> SSH Antigravity), incluyendo sección de pasos repetibles para desplegar múltiples apps futuras en puertos diferentes.
+- **`documentos/despliegue_todas_las_apps.md`**: Guía maestra con bloques de comandos automatizados para desplegar masivamente las 6 aplicaciones de `f:\Utilidades varias` en GitHub (usando iniciales) y Contabo VPS (puertos 8000 a 8005).
+- **Auditoría de Seguridad y `.gitignore` en las 6 Apps**: Revisión completa de todas las carpetas en `f:\Utilidades varias`. Creación y actualización de archivos `.gitignore` protegiendo credenciales sensibles (ej. `client_secret_*.json` en `PlayListVideos`), variables de entorno `.env`, `.env.*`, archivos temporales y librerías (`node_modules/`, `__pycache__/`).
+- **Plantillas `.env.example` en las 6 Apps**: Creados archivos `.env.example` en cada proyecto para indicar los puertos asignados y las variables de configuración requeridas sin exponer claves reales.

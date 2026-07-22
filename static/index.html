@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YT Prompt & Document Miner - Analizador de Canales de YouTube</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation / Header -->
+        <header class="app-header">
+            <div class="brand">
+                <div class="brand-icon">
+                    <i class="fa-brands fa-youtube"></i>
+                </div>
+                <div class="brand-text">
+                    <h1>YT Prompt Miner</h1>
+                    <p>Extractor de Prompts y Documentos en Vídeos de YouTube</p>
+                </div>
+            </div>
+            <div class="header-badges">
+                <span class="badge badge-purple"><i class="fa-solid fa-wand-magic-sparkles"></i> IA & Regex Engine</span>
+                <span class="badge badge-cyan"><i class="fa-solid fa-file-excel"></i> Exportación CSV / XLSX</span>
+            </div>
+        </header>
+
+        <!-- Main Workspace -->
+        <main class="main-content">
+            <!-- Left Input & Config Panel -->
+            <section class="panel input-panel">
+                <div class="panel-header">
+                    <h2><i class="fa-solid fa-list-check"></i> Canales a Analizar</h2>
+                </div>
+                <div class="panel-body">
+                    <div class="form-group">
+                        <label for="channels-input">
+                            Ingresa Canales de YouTube (URL o Handle `@canal`):
+                            <span class="tooltip" title="Puedes escribir un canal por línea. Ejemplo: @DotCSV, https://youtube.com/@midulive"><i class="fa-solid fa-circle-question"></i></span>
+                        </label>
+                        <textarea id="channels-input" rows="5" placeholder="Ejemplo:&#10;@DotCSV&#10;@midulive&#10;https://www.youtube.com/@mouredev"></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="max-videos">
+                            Vídeos recientes por canal: <strong id="video-count-label">20</strong>
+                        </label>
+                        <input type="range" id="max-videos" min="1" max="50" value="20" class="slider">
+                        <div class="slider-ticks">
+                            <span>1</span>
+                            <span>10</span>
+                            <span>20 (Recomendado)</span>
+                            <span>35</span>
+                            <span>50</span>
+                        </div>
+                    </div>
+
+                    <div class="actions">
+                        <button id="btn-start" class="btn btn-primary">
+                            <i class="fa-solid fa-play"></i> Iniciar Análisis
+                        </button>
+                        <button id="btn-clear" class="btn btn-secondary">
+                            <i class="fa-solid fa-trash-can"></i> Limpiar
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Execution & Log Panel -->
+            <section class="panel status-panel">
+                <div class="panel-header">
+                    <h2><i class="fa-solid fa-spinner"></i> Progreso del Análisis</h2>
+                    <span id="status-tag" class="status-tag tag-idle">En Espera</span>
+                </div>
+                <div class="panel-body">
+                    <div class="progress-bar-container">
+                        <div id="progress-bar" class="progress-bar" style="width: 0%;"></div>
+                    </div>
+                    <div class="progress-info">
+                        <span id="progress-text">0% completado</span>
+                        <span id="progress-counter">0/0 Canales</span>
+                    </div>
+
+                    <div class="log-console-container">
+                        <div class="console-header">
+                            <span><i class="fa-solid fa-terminal"></i> Registro de Consola (Logs)</span>
+                            <button id="btn-clear-logs" class="btn-text"><i class="fa-solid fa-eraser"></i></button>
+                        </div>
+                        <div id="log-console" class="log-console">
+                            <div class="log-line text-muted">> Esperando inicio de tareas...</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- KPI Metrics & Summary Row -->
+        <section class="metrics-row">
+            <div class="metric-card">
+                <div class="metric-icon icon-purple"><i class="fa-solid fa-tv"></i></div>
+                <div class="metric-data">
+                    <span class="metric-value" id="kpi-channels">0</span>
+                    <span class="metric-label">Canales Analizados</span>
+                </div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-icon icon-cyan"><i class="fa-solid fa-file-lines"></i></div>
+                <div class="metric-data">
+                    <span class="metric-value" id="kpi-docs">0</span>
+                    <span class="metric-label">Documentos / URLs</span>
+                </div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-icon icon-emerald"><i class="fa-solid fa-code"></i></div>
+                <div class="metric-data">
+                    <span class="metric-value" id="kpi-prompts">0</span>
+                    <span class="metric-label">Prompts Encontrados</span>
+                </div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-icon icon-amber"><i class="fa-solid fa-cloud-arrow-down"></i></div>
+                <div class="metric-data">
+                    <span class="metric-value" id="kpi-total">0</span>
+                    <span class="metric-label">Total Elementos</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Results Table Section -->
+        <section class="panel results-panel">
+            <div class="panel-header table-header">
+                <div class="header-title">
+                    <h2><i class="fa-solid fa-table-list"></i> Resultados Encontrados</h2>
+                    <span id="results-count-badge" class="count-badge">0 elementos</span>
+                </div>
+
+                <!-- Filters & Export Toolbar -->
+                <div class="toolbar">
+                    <div class="search-box">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <input type="text" id="search-input" placeholder="Buscar en resultados...">
+                    </div>
+                    <select id="filter-category" class="select-filter">
+                        <option value="">Todas las Categorías</option>
+                        <option value="Google Doc/Sheet">Google Docs / Sheets</option>
+                        <option value="Google Drive">Google Drive</option>
+                        <option value="Notion Page">Notion</option>
+                        <option value="GitHub Repo/Gist">GitHub / Gist</option>
+                        <option value="ChatGPT Share">ChatGPT Shares</option>
+                        <option value="Raw Prompt Text">Prompts en Texto</option>
+                    </select>
+                    <select id="filter-source" class="select-filter">
+                        <option value="">Todos los Orígenes</option>
+                        <option value="Descripción">Descripción del Vídeo</option>
+                        <option value="Comentario Fijado">Comentario Fijado</option>
+                    </select>
+
+                    <div class="export-group">
+                        <button id="btn-export-csv" class="btn btn-export btn-csv" disabled>
+                            <i class="fa-solid fa-file-csv"></i> CSV
+                        </button>
+                        <button id="btn-export-xlsx" class="btn btn-export btn-xlsx" disabled>
+                            <i class="fa-solid fa-file-excel"></i> Excel (.xlsx)
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <table id="results-table">
+                    <thead>
+                        <tr>
+                            <th>Canal</th>
+                            <th>Título del Vídeo</th>
+                            <th>Origen</th>
+                            <th>Categoría</th>
+                            <th>Tipo</th>
+                            <th>Contenido / Prompt</th>
+                            <th>Descripción</th>
+                            <th>Comentario Fijado</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="results-tbody">
+                        <tr class="empty-row">
+                            <td colspan="9">
+                                <div class="empty-state">
+                                    <i class="fa-solid fa-folder-open"></i>
+                                    <p>No hay datos extraídos. Ingresa canales arriba y presiona <strong>"Iniciar Análisis"</strong>.</p>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Modal Visualizador de Prompts / Detalles -->
+        <div id="detail-modal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 id="modal-title"><i class="fa-solid fa-receipt"></i> Detalle de Recurso / Prompt</h3>
+                    <button id="modal-close" class="close-btn">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="modal-meta-grid">
+                        <div class="meta-item">
+                            <span class="meta-label">Canal:</span>
+                            <span id="modal-channel" class="meta-val">-</span>
+                        </div>
+                        <div class="meta-item">
+                            <span class="meta-label">Vídeo:</span>
+                            <a id="modal-video-link" href="#" target="_blank" class="meta-val meta-link">-</a>
+                        </div>
+                        <div class="meta-item">
+                            <span class="meta-label">Origen:</span>
+                            <span id="modal-source" class="meta-val">-</span>
+                        </div>
+                        <div class="meta-item">
+                            <span class="meta-label">Categoría:</span>
+                            <span id="modal-category" class="meta-val">-</span>
+                        </div>
+                    </div>
+
+                    <div class="form-group mt-3">
+                        <label for="modal-content-area">Contenido Completo Extraído:</label>
+                        <textarea id="modal-content-area" rows="6" readonly class="code-font"></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="modal-description-area"><i class="fa-solid fa-align-left"></i> Descripción Completa del Vídeo:</label>
+                        <textarea id="modal-description-area" rows="6" readonly class="code-font"></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="modal-pinned-area"><i class="fa-solid fa-thumbtack"></i> Comentario Fijado:</label>
+                        <textarea id="modal-pinned-area" rows="4" readonly class="code-font"></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="modal-snippet-area">Contexto / Fragmento Alrededor:</label>
+                        <div id="modal-snippet-area" class="snippet-box"></div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button id="btn-copy-modal" class="btn btn-primary">
+                        <i class="fa-solid fa-copy"></i> Copiar al Portapapeles
+                    </button>
+                    <button id="btn-close-modal" class="btn btn-secondary">Cerrar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
