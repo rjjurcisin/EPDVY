@@ -118,3 +118,5 @@ f:\Utilidades varias/
 - **`documentos/despliegue_todas_las_apps.md`**: Guía maestra con bloques de comandos automatizados para desplegar masivamente las 6 aplicaciones de `f:\Utilidades varias` en GitHub (usando iniciales) y Contabo VPS (puertos 8000 a 8005).
 - **Auditoría de Seguridad y `.gitignore` en las 6 Apps**: Revisión completa de todas las carpetas en `f:\Utilidades varias`. Creación y actualización de archivos `.gitignore` protegiendo credenciales sensibles (ej. `client_secret_*.json` en `PlayListVideos`), variables de entorno `.env`, `.env.*`, archivos temporales y librerías (`node_modules/`, `__pycache__/`).
 - **Plantillas `.env.example` en las 6 Apps**: Creados archivos `.env.example` en cada proyecto para indicar los puertos asignados y las variables de configuración requeridas sin exponer claves reales.
+- **`static/app.js` (Reconexión Automática)**: Implementada persistencia del `task_id` en `localStorage` y reconexión automática mediante `EventSource` (SSE) al cargar la página. Permite cerrar el navegador o apagar el PC local durante el análisis en el VPS y recuperar la barra de progreso y resultados al volver a abrir la web.
+

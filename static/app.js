@@ -115,6 +115,7 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
             currentTaskId = data.task_id;
+            localStorage.setItem("active_task_id", currentTaskId);
             addLog(`Tarea iniciada con ID: ${currentTaskId}`);
 
             // Connect SSE Stream
@@ -134,12 +135,14 @@ document.addEventListener("DOMContentLoaded", () => {
                     progressText.textContent = "100% completado";
                     btnStart.disabled = false;
                     eventSource.close();
+                    localStorage.removeItem("active_task_id");
                     fetchTaskResults(currentTaskId);
                 } else if (msg.type === "error") {
                     setStatus("idle", "Error");
                     addLog(msg.message, true);
                     btnStart.disabled = false;
                     eventSource.close();
+                    localStorage.removeItem("active_task_id");
                 }
             };
 
@@ -322,5 +325,45 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function escapeHtml(str) {
         return (str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    // Auto-reconnect to active task if browser is refreshed or reopened
+    const savedTaskId = localStorage.getItem("active_task_id");
+    if (savedTaskId) {
+        currentTaskId = savedTaskId;
+        addLog(`Reconectando a la tarea en curso (ID: ${currentTaskId})...`);
+        setStatus("running", "Analizando");
+        btnStart.disabled = true;
+
+        if (eventSource) eventSource.close();
+        eventSource = new EventSource(`/api/stream/${currentTaskId}`);
+
+        eventSource.onmessage = (event) => {
+            const msg = JSON.parse(event.data);
+            if (msg.type === "log") {
+                addLog(msg.message);
+            } else if (msg.type === "progress") {
+                progressBar.style.width = `${msg.progress}%`;
+                progressText.textContent = `${msg.progress}% completado`;
+            } else if (msg.type === "completed") {
+                setStatus("done", "Completado");
+                progressBar.style.width = "100%";
+                progressText.textContent = "100% completado";
+                btnStart.disabled = false;
+                eventSource.close();
+                localStorage.removeItem("active_task_id");
+                fetchTaskResults(currentTaskId);
+            } else if (msg.type === "error") {
+                setStatus("idle", "Error");
+                addLog(msg.message, true);
+                btnStart.disabled = false;
+                eventSource.close();
+                localStorage.removeItem("active_task_id");
+            }
+        };
+
+        eventSource.onerror = () => {
+            eventSource.close();
+        };
     }
 });

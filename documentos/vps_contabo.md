@@ -182,3 +182,32 @@ certbot --nginx -d nueva-app.tudominio.com
 2. **Docker:** `docker build` y `docker run -p PUERTO_NUEVO:8000`.
 3. **Nginx:** Crear subdominio apuntando a `http://127.0.0.1:PUERTO_NUEVO` y `certbot`.
 
+---
+
+## ⚡ 6. CÓMO ACTUALIZAR EL CÓDIGO (SUBIR CAMBIOS Y APLICAR EN EL VPS)
+
+Cada vez que modifiques código en tu PC (como la reconexión automática que acabamos de hacer), sigue estos pasos:
+
+### 1. En la Terminal de tu PC (Windows):
+```bash
+cd "f:\Utilidades varias\Extractor de Prompts y Documentos en Vídeos de YouTube"
+
+# Registrar los cambios
+git add .
+git commit -m "Actualización de código"
+git push origin main
+```
+
+### 2. En la Terminal de tu VPS (Contabo):
+```bash
+cd /var/www/epdvy
+
+# Bajar los cambios desde GitHub
+git pull origin main
+
+# Reconstruir la imagen de Docker y reiniciar el contenedor
+docker build -t epdvy-app .
+docker restart epdvy-container
+```
+
+
