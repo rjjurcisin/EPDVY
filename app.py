@@ -6,7 +6,7 @@ import queue
 from typing import Dict, Any
 from flask import Flask, request, jsonify, send_file, Response, send_from_directory
 from extractor import fetch_channel_videos_and_items
-from exporter import export_to_csv, export_to_xlsx
+from exporter import export_to_csv, export_to_xlsx, export_videos_to_csv
 
 _BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -90,6 +90,28 @@ def start_analysis():
             TASKS[task_id]["status"] = "completed"
             TASKS[task_id]["progress"] = 100
             
+            # Guardar automáticamente los archivos de resultados a disco en exports/
+            try:
+                auto_csv_filename = f"prompts_yt_{task_id[:8]}.csv"
+                auto_csv_path = os.path.join(EXPORT_DIR, auto_csv_filename)
+                export_to_csv(all_results, auto_csv_path)
+
+                auto_xlsx_filename = f"prompts_yt_{task_id[:8]}.xlsx"
+                auto_xlsx_path = os.path.join(EXPORT_DIR, auto_xlsx_filename)
+                export_to_xlsx(all_results, auto_xlsx_path, videos=all_videos)
+
+                auto_videos_filename = f"videos_yt_{task_id[:8]}.csv"
+                auto_videos_path = os.path.join(EXPORT_DIR, auto_videos_filename)
+                export_videos_to_csv(all_videos, auto_videos_path)
+
+                save_msg = f"Archivos guardados en servidor de forma automática (exports/prompts_yt_{task_id[:8]}.* / videos_yt_{task_id[:8]}.csv)"
+                TASKS[task_id]["logs"].append(save_msg)
+                log_queue.put({"type": "log", "message": save_msg})
+            except Exception as se:
+                err_save_msg = f"Error al auto-guardar archivos en servidor: {str(se)}"
+                TASKS[task_id]["logs"].append(err_save_msg)
+                log_queue.put({"type": "log", "message": err_save_msg})
+
             completion_msg = f"¡Análisis finalizado con éxito! {len(all_results)} recursos/prompts extraídos y metadatos de {len(all_videos)} vídeos listos."
             TASKS[task_id]["logs"].append(completion_msg)
             log_queue.put({"type": "log", "message": completion_msg})
@@ -164,7 +186,7 @@ def export_xlsx_route(task_id):
 
     filename = f"prompts_yt_{task_id[:8]}.xlsx"
     filepath = os.path.join(EXPORT_DIR, filename)
-    export_to_xlsx(TASKS[task_id]["results"], filepath)
+    export_to_xlsx(TASKS[task_id]["results"], filepath, videos=TASKS[task_id]["videos"])
 
     return send_file(
         filepath,

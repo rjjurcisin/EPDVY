@@ -120,3 +120,19 @@ f:\Utilidades varias/
 - **Plantillas `.env.example` en las 6 Apps**: Creados archivos `.env.example` en cada proyecto para indicar los puertos asignados y las variables de configuración requeridas sin exponer claves reales.
 - **`static/app.js` (Reconexión Automática)**: Implementada persistencia del `task_id` en `localStorage` y reconexión automática mediante `EventSource` (SSE) al cargar la página. Permite cerrar el navegador o apagar el PC local durante el análisis en el VPS y recuperar la barra de progreso y resultados al volver a abrir la web.
 
+### Actualización: 2026-07-24 (Sesión 5)
+
+#### 13. Corrección de API de Subtítulos, Guardado Automático en Disco y Pestaña de Vídeos en Excel
+- **`extractor.py`**: Corregida la llamada a `YouTubeTranscriptApi` utilizando la sintaxis orientada a instancias (`YouTubeTranscriptApi().list(video_id)` en lugar del método estático inexistente `list_transcripts`), adaptándose a la versión `>=1.2.4` requerida. Esto corrige el fallo que forzaba la descarga de audio y transcripción por Whisper local en el VPS, acelerando drásticamente el análisis.
+- **`exporter.py`**:
+  - Implementada la función `export_videos_to_csv` para exportar a CSV los metadatos de los vídeos analizados.
+  - Modificado `export_to_xlsx` para soportar opcionalmente una segunda pestaña llamada **"Vídeos Analizados"** con todos los metadatos de los vídeos recorridos (incluyendo su descripción y transcripción completa).
+- **`app.py`**:
+  - Modificado el endpoint de exportación Excel para inyectar los metadatos de los vídeos analizados.
+  - Añadido el bloque de auto-guardado en el hilo de trabajo (`worker`) al completarse la tarea de forma exitosa. Se guardan automáticamente en la carpeta `exports/` tres archivos: los prompts en CSV y Excel, y la metadata de los vídeos en CSV (`prompts_yt_*.csv`, `prompts_yt_*.xlsx`, `videos_yt_*.csv`).
+- **`static/app.js`**:
+  - Habilitados los botones de exportación Excel y CSV siempre que se procesen vídeos (`data.videos.length > 0`), aunque no se detecten prompts.
+  - Corregido el cálculo del KPI de "Canales Analizados" para calcularse sobre el listado real de canales recorridos en el análisis.
+- **`documentos/PL_20260724_1042.md`**: Plan de implementación creado en el repositorio.
+
+

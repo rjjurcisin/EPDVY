@@ -187,8 +187,8 @@ def obtener_transcripcion_es(video_id: str) -> str:
     if not video_id:
         return ""
     try:
-        # pyrefly: ignore [missing-attribute]
-        transcript_list = YouTubeTranscriptApi.list_transcripts(video_id)
+        # Instanciar el objeto de la API (requerido a partir de v1.2.4)
+        transcript_list = YouTubeTranscriptApi().list(video_id)
         try:
             transcript = transcript_list.find_transcript(['es'])
         except:

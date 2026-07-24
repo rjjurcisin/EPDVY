@@ -168,14 +168,17 @@ document.addEventListener("DOMContentLoaded", () => {
                 renderResultsTable(extractedData);
 
                 // Calculate KPIs
-                const uniqueChannels = new Set(extractedData.map(d => d.channel_name)).size;
+                const uniqueChannels = data.videos && data.videos.length > 0
+                    ? new Set(data.videos.map(v => v.Canal)).size
+                    : (data.processed_channels || 0);
                 const docsCount = extractedData.filter(d => d.type === "URL").length;
                 const promptsCount = extractedData.filter(d => d.type === "Raw Prompt").length;
 
                 updateKPIs(uniqueChannels, docsCount, promptsCount, extractedData.length);
 
-                btnExportCsv.disabled = extractedData.length === 0;
-                btnExportXlsx.disabled = extractedData.length === 0;
+                const hasData = extractedData.length > 0 || (data.videos && data.videos.length > 0);
+                btnExportCsv.disabled = !hasData;
+                btnExportXlsx.disabled = !hasData;
             }
         } catch (err) {
             addLog(`Error al obtener resultados: ${err.message}`, true);
