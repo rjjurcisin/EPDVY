@@ -1,5 +1,7 @@
 import re
 import os
+import time
+import random
 import logging
 from typing import List, Dict, Any, Generator
 import yt_dlp
@@ -304,6 +306,12 @@ def fetch_channel_videos_and_items(
 
         if not video_id:
             continue
+
+        if idx > 1:
+            sleep_time = random.uniform(1.5, 3.5)
+            if progress_callback:
+                progress_callback(f"Pausa de seguridad de {sleep_time:.1f}s para evitar bloqueos...")
+            time.sleep(sleep_time)
 
         if progress_callback:
             # pyrefly: ignore [unsupported-operation]
