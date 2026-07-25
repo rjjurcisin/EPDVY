@@ -135,4 +135,14 @@ f:\Utilidades varias/
   - Corregido el cálculo del KPI de "Canales Analizados" para calcularse sobre el listado real de canales recorridos en el análisis.
 - **`documentos/PL_20260724_1042.md`**: Plan de implementación creado en el repositorio.
 
+### Actualización: 2026-07-25 (Sesión 6)
+
+#### 14. Transcripción por IA (Whisper) Opcional y Optimización de Rendimiento
+- **`extractor.py`**: Modificado el método `obtener_transcripcion_es` para aceptar el parámetro `use_whisper`. Si es `False` (por defecto), los fallos de subtítulos en la API retornan un mensaje de "no disponible" inmediatamente en lugar de descargar el audio y ejecutar Whisper, previniendo cuelgues del proceso y fallos de `CUDA out of memory`.
+- **`app.py`**: Adaptado el endpoint `/api/analyze` para capturar el valor de `use_whisper` e inyectarlo en el hilo de procesamiento `worker`.
+- **`static/index.html`**: Añadido el checkbox `#use-whisper` en el panel de configuración con un tooltip explicativo.
+- **`static/app.js`**: Enlazado el checkbox de Whisper. Se corrigió y robusteció el sistema de reconexión/carga inicial: al cargar la página o reconectar, el cliente consulta directamente `/api/results/<task_id>`. Si la tarea ya terminó, renderiza los resultados y habilita los botones de exportación inmediatamente; si el servidor devuelve error 404 (por ejemplo, por reiniciar el backend y borrarse la memoria), se captura la excepción para limpiar el `localStorage` y restablecer el estado inicial del panel web.
+- **`documentos/PL_20260725_1045.md`**: Plan de implementación creado en el repositorio.
+
+
 

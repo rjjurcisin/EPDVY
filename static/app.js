@@ -2,6 +2,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // DOM Elements
     const channelsInput = document.getElementById("channels-input");
     const maxVideosInput = document.getElementById("max-videos");
+    const useWhisperInput = document.getElementById("use-whisper");
     const videoCountLabel = document.getElementById("video-count-label");
     const btnStart = document.getElementById("btn-start");
     const btnClear = document.getElementById("btn-clear");
@@ -56,6 +57,7 @@ document.addEventListener("DOMContentLoaded", () => {
         channelsInput.value = "";
         maxVideosInput.value = 20;
         videoCountLabel.textContent = "20";
+        if (useWhisperInput) useWhisperInput.checked = false;
     });
 
     // Clear Logs
@@ -76,6 +78,39 @@ document.addEventListener("DOMContentLoaded", () => {
         statusTag.textContent = text;
     }
 
+    function connectEventSource(taskId) {
+        if (eventSource) eventSource.close();
+        eventSource = new EventSource(`/api/stream/${taskId}`);
+
+        eventSource.onmessage = (event) => {
+            const msg = JSON.parse(event.data);
+            if (msg.type === "log") {
+                addLog(msg.message);
+            } else if (msg.type === "progress") {
+                progressBar.style.width = `${msg.progress}%`;
+                progressText.textContent = `${msg.progress}% completado`;
+            } else if (msg.type === "completed") {
+                setStatus("done", "Completado");
+                progressBar.style.width = "100%";
+                progressText.textContent = "100% completado";
+                btnStart.disabled = false;
+                eventSource.close();
+                localStorage.removeItem("active_task_id");
+                fetchTaskResults(taskId);
+            } else if (msg.type === "error") {
+                setStatus("idle", "Error");
+                addLog(msg.message, true);
+                btnStart.disabled = false;
+                eventSource.close();
+                localStorage.removeItem("active_task_id");
+            }
+        };
+
+        eventSource.onerror = () => {
+            eventSource.close();
+        };
+    }
+
     // Start Analysis
     btnStart.addEventListener("click", async () => {
         const rawText = channelsInput.value.trim();
@@ -85,6 +120,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         const maxVideos = parseInt(maxVideosInput.value, 10) || 20;
+        const useWhisper = useWhisperInput ? useWhisperInput.checked : false;
 
         // Reset UI
         extractedData = [];
@@ -105,7 +141,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     channels: rawText,
-                    max_videos: maxVideos
+                    max_videos: maxVideos,
+                    use_whisper: useWhisper
                 })
             });
 
@@ -119,36 +156,7 @@ document.addEventListener("DOMContentLoaded", () => {
             addLog(`Tarea iniciada con ID: ${currentTaskId}`);
 
             // Connect SSE Stream
-            if (eventSource) eventSource.close();
-            eventSource = new EventSource(`/api/stream/${currentTaskId}`);
-
-            eventSource.onmessage = (event) => {
-                const msg = JSON.parse(event.data);
-                if (msg.type === "log") {
-                    addLog(msg.message);
-                } else if (msg.type === "progress") {
-                    progressBar.style.width = `${msg.progress}%`;
-                    progressText.textContent = `${msg.progress}% completado`;
-                } else if (msg.type === "completed") {
-                    setStatus("done", "Completado");
-                    progressBar.style.width = "100%";
-                    progressText.textContent = "100% completado";
-                    btnStart.disabled = false;
-                    eventSource.close();
-                    localStorage.removeItem("active_task_id");
-                    fetchTaskResults(currentTaskId);
-                } else if (msg.type === "error") {
-                    setStatus("idle", "Error");
-                    addLog(msg.message, true);
-                    btnStart.disabled = false;
-                    eventSource.close();
-                    localStorage.removeItem("active_task_id");
-                }
-            };
-
-            eventSource.onerror = () => {
-                eventSource.close();
-            };
+            connectEventSource(currentTaskId);
 
         } catch (err) {
             setStatus("idle", "Error");
@@ -335,38 +343,75 @@ document.addEventListener("DOMContentLoaded", () => {
     if (savedTaskId) {
         currentTaskId = savedTaskId;
         addLog(`Reconectando a la tarea en curso (ID: ${currentTaskId})...`);
-        setStatus("running", "Analizando");
-        btnStart.disabled = true;
-
-        if (eventSource) eventSource.close();
-        eventSource = new EventSource(`/api/stream/${currentTaskId}`);
-
-        eventSource.onmessage = (event) => {
-            const msg = JSON.parse(event.data);
-            if (msg.type === "log") {
-                addLog(msg.message);
-            } else if (msg.type === "progress") {
-                progressBar.style.width = `${msg.progress}%`;
-                progressText.textContent = `${msg.progress}% completado`;
-            } else if (msg.type === "completed") {
-                setStatus("done", "Completado");
-                progressBar.style.width = "100%";
-                progressText.textContent = "100% completado";
-                btnStart.disabled = false;
-                eventSource.close();
+        
+        fetch(`/api/results/${currentTaskId}`)
+            .then(res => {
+                if (!res.ok) {
+                    throw new Error("Tarea no encontrada en el servidor.");
+                }
+                return res.json();
+            })
+            .then(data => {
+                if (data.status === "completed") {
+                    // Ya está completado. Mostrar resultados inmediatamente.
+                    setStatus("done", "Completado");
+                    progressBar.style.width = "100%";
+                    progressText.textContent = "100% completado";
+                    btnStart.disabled = false;
+                    localStorage.removeItem("active_task_id");
+                    
+                    // Restaurar logs
+                    if (data.logs && data.logs.length > 0) {
+                        logConsole.innerHTML = "";
+                        data.logs.forEach(log => addLog(log));
+                    }
+                    
+                    extractedData = data.results || [];
+                    renderResultsTable(extractedData);
+                    
+                    const uniqueChannels = data.videos && data.videos.length > 0
+                        ? new Set(data.videos.map(v => v.Canal)).size
+                        : (data.processed_channels || 0);
+                    const docsCount = extractedData.filter(d => d.type === "URL").length;
+                    const promptsCount = extractedData.filter(d => d.type === "Raw Prompt").length;
+                    updateKPIs(uniqueChannels, docsCount, promptsCount, extractedData.length);
+                    
+                    const hasData = extractedData.length > 0 || (data.videos && data.videos.length > 0);
+                    btnExportCsv.disabled = !hasData;
+                    btnExportXlsx.disabled = !hasData;
+                    addLog("Resultados cargados desde el servidor.");
+                    
+                } else if (data.status === "failed") {
+                    // Ya falló. Mostrar error.
+                    setStatus("idle", "Error");
+                    btnStart.disabled = false;
+                    localStorage.removeItem("active_task_id");
+                    if (data.logs && data.logs.length > 0) {
+                        logConsole.innerHTML = "";
+                        data.logs.forEach(log => addLog(log));
+                    }
+                    addLog(data.error || "La tarea terminó con error.", true);
+                    
+                } else {
+                    // Sigue ejecutándose en segundo plano. Restaurar logs y conectar SSE.
+                    setStatus("running", "Analizando");
+                    btnStart.disabled = true;
+                    progressBar.style.width = `${data.progress || 0}%`;
+                    progressText.textContent = `${data.progress || 0}% completado`;
+                    
+                    if (data.logs && data.logs.length > 0) {
+                        logConsole.innerHTML = "";
+                        data.logs.forEach(log => addLog(log));
+                    }
+                    
+                    connectEventSource(currentTaskId);
+                }
+            })
+            .catch(err => {
+                console.error("Error al reconectar:", err);
                 localStorage.removeItem("active_task_id");
-                fetchTaskResults(currentTaskId);
-            } else if (msg.type === "error") {
-                setStatus("idle", "Error");
-                addLog(msg.message, true);
+                setStatus("idle", "En Espera");
                 btnStart.disabled = false;
-                eventSource.close();
-                localStorage.removeItem("active_task_id");
-            }
-        };
-
-        eventSource.onerror = () => {
-            eventSource.close();
-        };
+            });
     }
 });

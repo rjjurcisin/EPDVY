@@ -31,6 +31,7 @@ def start_analysis():
     data = request.json or {}
     channels_raw = data.get("channels", "")
     max_videos = int(data.get("max_videos", 20))
+    use_whisper = bool(data.get("use_whisper", False))
 
     if isinstance(channels_raw, str):
         channels = [c.strip() for c in channels_raw.split("\n") if c.strip()]
@@ -73,7 +74,8 @@ def start_analysis():
                 extracted_data = fetch_channel_videos_and_items(
                     channel_input=channel,
                     max_videos=max_videos,
-                    progress_callback=callback
+                    progress_callback=callback,
+                    use_whisper=use_whisper
                 )
                 # pyrefly: ignore [bad-index]
                 all_results.extend(extracted_data["items"])

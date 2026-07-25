@@ -183,7 +183,7 @@ def normalize_channel_url(input_str: str) -> str:
         return f"https://www.youtube.com/channel/{input_str}/videos"
     return f"https://www.youtube.com/@{input_str}/videos"
 
-def obtener_transcripcion_es(video_id: str) -> str:
+def obtener_transcripcion_es(video_id: str, use_whisper: bool = False) -> str:
     if not video_id:
         return ""
     try:
@@ -198,8 +198,12 @@ def obtener_transcripcion_es(video_id: str) -> str:
         formatter = TextFormatter()
         return formatter.format_transcript(data)
     except Exception as e:
-        logger.warning(f"No se pudo extraer transcripción por API para {video_id}: {e}. Intentando fallback por audio...")
-        return obtener_transcripcion_audio(video_id)
+        if use_whisper:
+            logger.warning(f"No se pudo extraer transcripción por API para {video_id}: {e}. Intentando fallback por audio...")
+            return obtener_transcripcion_audio(video_id)
+        else:
+            logger.warning(f"No se pudo extraer transcripción por API para {video_id}: {e}. (IA desactivada).")
+            return "No disponible (Subtítulos deshabilitados o no encontrados en YouTube)."
 
 def generar_ficha_html(video_data: dict) -> str:
     title = video_data.get('Titulo', 'Sin título')
@@ -236,7 +240,8 @@ def generar_ficha_html(video_data: dict) -> str:
 def fetch_channel_videos_and_items(
     channel_input: str,
     max_videos: int = 20,
-    progress_callback = None
+    progress_callback = None,
+    use_whisper: bool = False
 ) -> List[Dict[str, Any]]:
     """
     Fetches the top `max_videos` from a YouTube channel and extracts prompts/links
@@ -344,7 +349,7 @@ def fetch_channel_videos_and_items(
         combined_found = desc_items + comment_items
         
         # Obtener transcripción
-        transcripcion_texto = obtener_transcripcion_es(video_id)
+        transcripcion_texto = obtener_transcripcion_es(video_id, use_whisper=use_whisper)
         
         # Preparar metadatos base para la ficha
         temp_metadata = {
