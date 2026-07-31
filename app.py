@@ -89,7 +89,6 @@ def start_analysis():
 
             TASKS[task_id]["results"] = all_results
             TASKS[task_id]["videos"] = all_videos
-            TASKS[task_id]["status"] = "completed"
             TASKS[task_id]["progress"] = 100
             
             # Guardar automáticamente los archivos de resultados a disco en exports/
@@ -118,13 +117,17 @@ def start_analysis():
             TASKS[task_id]["logs"].append(completion_msg)
             log_queue.put({"type": "log", "message": completion_msg})
             log_queue.put({"type": "completed", "total": len(all_results)})
+            # Marcar como completado DESPUÉS de encolar los mensajes finales,
+            # para que el stream SSE los entregue antes de emitir "done".
+            TASKS[task_id]["status"] = "completed"
 
         except Exception as e:
-            TASKS[task_id]["status"] = "failed"
             TASKS[task_id]["error"] = str(e)
             err_msg = f"Error general en el análisis: {str(e)}"
             TASKS[task_id]["logs"].append(err_msg)
             log_queue.put({"type": "error", "message": err_msg})
+            # Igual que en éxito: estado terminal al final para no cortar el stream
+            TASKS[task_id]["status"] = "failed"
 
     thread = threading.Thread(target=worker, daemon=True)
     thread.start()

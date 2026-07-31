@@ -15,6 +15,7 @@ __pycache__/
 .Python
 env/
 venv/
+venv_win/
 ENV/
 
 # Project temporary audio files & test scripts
@@ -32,6 +33,7 @@ exports/*.csv
 exports/*.xlsx
 exports/*.txt
 !exports/.gitkeep
+Datos_export/
 .~lock.*
 
 # Logs

@@ -144,5 +144,41 @@ f:\Utilidades varias/
 - **`static/app.js`**: Enlazado el checkbox de Whisper. Se corrigió y robusteció el sistema de reconexión/carga inicial: al cargar la página o reconectar, el cliente consulta directamente `/api/results/<task_id>`. Si la tarea ya terminó, renderiza los resultados y habilita los botones de exportación inmediatamente; si el servidor devuelve error 404 (por ejemplo, por reiniciar el backend y borrarse la memoria), se captura la excepción para limpiar el `localStorage` y restablecer el estado inicial del panel web.
 - **`documentos/PL_20260725_1045.md`**: Plan de implementación creado en el repositorio.
 
+### Actualización: 2026-07-28 (Sesión 7)
+
+#### 15. Adaptación Completa a 19 Campos, Preservación de BBDD, Transcripción Condicional y Eliminación de Resumen
+- **Preservación e Importación selectiva (`server.js`)**:
+  - Implementada lógica para verificar si un vídeo ya existe en MongoDB al importar desde el Excel. En lugar de sobreescribir el documento completo, solo se actualizan/completan mediante `$set` aquellos atributos que estén ausentes o vacíos en el registro existente.
+  - Se configuró la importación del campo `Transcripcion` como condicional: si está vacío en el Excel, se omite en la importación para no sobreescribir datos y dejar que la rutina asíncrona de IA la extraiga del vídeo si es necesario.
+  - Se comentó la importación directa de la columna `Ficha` del Excel, dando prioridad exclusiva a su generación a través de la IA.
+- **Preservación en Procesamiento (`procesar_videos.py`)**:
+  - Reemplazada la llamada `replace_one` por `update_one` con el operador `$set` al guardar el documento procesado. Esto garantiza que ningún atributo previamente importado desde el Excel (como Categoría, Tipo, Prompt, Contexto, etc.) sea eliminado por la rutina de IA.
+  - Se optimizó la generación de la Ficha técnica: si el documento en BBDD ya cuenta con los atributos `contexto` (Fragmento/Contexto) y `comentarioFijado`, la rutina los inyecta en el prompt de Gemini para enriquecer la síntesis.
+- **Unificación de Campos (Eliminación de `Resumen`)**:
+  - Se eliminó el atributo redundante `Resumen` de la base de datos y de todo el código fuente. En su lugar se utiliza estrictamente el campo histórico `descripcion` (minúscula).
+  - Modificados los endpoints de búsqueda, de exportación a Excel y pipelines de agregación en `server.js`.
+  - Actualizado el renderizado DataTables y cabecera en `youtube-explorer.html` y el visor Rich CLI en `gestor_videos_mongodb.py`.
+- **Documentación**:
+  - **`documentos/PL_20260728_1233.md`**: Plan de implementación creado en el repositorio.
+  - **`documentos/PLAN_DE_PROYECTO.md`**: Actualizada la sección de estructura de Excel a 19 columnas.
+  - **`documentos/REGISTRO_ACTIVIDADES.md`**: Registro de esta sesión de trabajo.
+
+### Actualización: 2026-07-31 (Sesión 8)
+
+#### 16. Corrección de Carga de Resultados al Finalizar el Análisis y Visibilidad de la Transcripción por Audio
+
+- **Diagnóstico (Bug 1 — los registros no cargaban en pantalla al finalizar):** El hilo `worker` de `app.py` asignaba `status = "completed"` **antes** de encolar los mensajes finales en la cola SSE. El generador del stream veía `status=completed` + cola vacía, emitía `{"type":"done"}` y cortaba la conexión **sin entregar nunca el mensaje `{"type":"completed"}`**. Como `static/app.js` no manejaba el tipo `done`, `fetchTaskResults()` nunca se ejecutaba: la tabla quedaba vacía y los botones de exportación CSV/Excel deshabilitados.
+- **`app.py`**: Reordenada la asignación de estados terminales en el `worker`:
+  - `status = "completed"` ahora se asigna **después** de encolar el mensaje `{"type": "completed", "total": N}` (y los logs de auto-guardado y finalización).
+  - `status = "failed"` se asigna al final, tras encolar `{"type": "error"}`.
+  - Verificado: el stream SSE ahora entrega `completed` antes de `done`.
+- **`static/app.js`**: Añadido el manejador del mensaje SSE `done` como red de seguridad: si `msg.status === "completed"`, se invoca `fetchTaskResults(taskId)`.
+- **Diagnóstico (Bug 2 — transcripción por audio "no funcionaba"):** La cadena de audio funciona (descarga yt-dlp → ffmpeg → Whisper base: vídeo completo en 341 s con 28.753 caracteres). El problema era de experiencia: sin `progress_callback`, la consola quedaba congelada durante minutos por vídeo y los errores se devolvían como `""` en silencio.
+- **`extractor.py`**: `obtener_transcripcion_audio` y `obtener_transcripcion_es` aceptan `progress_callback` y emiten avances visibles en la consola SSE ("Descargando audio...", "Transcribiendo con Whisper...", "Error en transcripción por audio: ..."). `fetch_channel_videos_and_items` propaga el callback.
+- **`test_audio_chain.py` (nuevo)**: Script de verificación de la cadena de audio (descarga → ffmpeg → Whisper).
+- **Verificación:** Prueba end-to-end en navegador con @ImperiosDigitales (3 vídeos): estado COMPLETADO, tabla con 3 elementos reales, botones CSV/Excel habilitados. Exportaciones CSV (170 KB) y XLSX (79 KB) descargadas correctamente.
+- **Nota:** Whisper base en CPU ≈ 16 s por minuto de audio (50 vídeos ≈ 4-5 horas). Recomendación futura: evaluar `faster-whisper` y mantener Whisper desactivado por defecto.
+- **`documentos/PL_20260731_1925.md`**: Plan de implementación creado en el repositorio.
+
 
 

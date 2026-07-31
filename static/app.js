@@ -97,6 +97,9 @@ document.addEventListener("DOMContentLoaded", () => {
                 eventSource.close();
                 localStorage.removeItem("active_task_id");
                 fetchTaskResults(taskId);
+            } else if (msg.type === "done") {
+                // El stream terminó: si la tarea completó, cargar los resultados
+                if (msg.status === "completed") fetchTaskResults(taskId);
             } else if (msg.type === "error") {
                 setStatus("idle", "Error");
                 addLog(msg.message, true);

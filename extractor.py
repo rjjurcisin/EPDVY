@@ -23,7 +23,7 @@ def get_whisper_model():
         _whisper_model = whisper.load_model("base")
     return _whisper_model
 
-def obtener_transcripcion_audio(video_id: str) -> str:
+def obtener_transcripcion_audio(video_id: str, progress_callback=None) -> str:
     """Descarga el audio del vídeo y lo transcribe usando Whisper localmente."""
     import glob
     base_filename = f"temp_audio_{video_id}"
@@ -35,6 +35,8 @@ def obtener_transcripcion_audio(video_id: str) -> str:
     }
     
     logger.info(f"Descargando audio para fallback de transcripción ({video_id})...")
+    if progress_callback:
+        progress_callback(f"Descargando audio para transcripción por IA ({video_id})...")
     try:
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
             ydl.download([f"https://www.youtube.com/watch?v={video_id}"])
@@ -47,6 +49,8 @@ def obtener_transcripcion_audio(video_id: str) -> str:
             
         audio_file = downloaded_files[0]
         logger.info(f"Audio descargado ({audio_file}). Iniciando transcripción con Whisper ({video_id})... esto puede tardar un poco.")
+        if progress_callback:
+            progress_callback(f"Audio descargado. Transcribiendo con Whisper ({video_id})... esto puede tardar varios minutos.")
         
         # Suppress FP16 warning on CPU
         import warnings
@@ -59,6 +63,8 @@ def obtener_transcripcion_audio(video_id: str) -> str:
         return texto
     except Exception as e:
         logger.error(f"Error en transcripción por audio (fallback) para {video_id}: {e}")
+        if progress_callback:
+            progress_callback(f"Error en transcripción por audio para {video_id}: {e}")
         return ""
     finally:
         for f in glob.glob(f"{base_filename}.*"):
@@ -185,7 +191,7 @@ def normalize_channel_url(input_str: str) -> str:
         return f"https://www.youtube.com/channel/{input_str}/videos"
     return f"https://www.youtube.com/@{input_str}/videos"
 
-def obtener_transcripcion_es(video_id: str, use_whisper: bool = False) -> str:
+def obtener_transcripcion_es(video_id: str, use_whisper: bool = False, progress_callback=None) -> str:
     if not video_id:
         return ""
     try:
@@ -202,7 +208,9 @@ def obtener_transcripcion_es(video_id: str, use_whisper: bool = False) -> str:
     except Exception as e:
         if use_whisper:
             logger.warning(f"No se pudo extraer transcripción por API para {video_id}: {e}. Intentando fallback por audio...")
-            return obtener_transcripcion_audio(video_id)
+            if progress_callback:
+                progress_callback(f"Subtítulos no disponibles para {video_id}. Intentando transcripción por audio...")
+            return obtener_transcripcion_audio(video_id, progress_callback=progress_callback)
         else:
             logger.warning(f"No se pudo extraer transcripción por API para {video_id}: {e}. (IA desactivada).")
             return "No disponible (Subtítulos deshabilitados o no encontrados en YouTube)."
@@ -357,7 +365,7 @@ def fetch_channel_videos_and_items(
         combined_found = desc_items + comment_items
         
         # Obtener transcripción
-        transcripcion_texto = obtener_transcripcion_es(video_id, use_whisper=use_whisper)
+        transcripcion_texto = obtener_transcripcion_es(video_id, use_whisper=use_whisper, progress_callback=progress_callback)
         
         # Preparar metadatos base para la ficha
         temp_metadata = {

@@ -57,15 +57,23 @@ Esta aplicación ha sido diseñada para analizar de forma automatizada los víde
 
 ## 4. Estructura del Documento CSV / XLSX Generado
 
-Cada fila del documento generado incluye las siguientes columnas:
+Cada fila del documento generado incluye las siguientes 19 columnas:
 1. **Canal**: Nombre del canal de YouTube.
 2. **Título del Vídeo**: Título completo del vídeo analizado.
 3. **URL del Vídeo**: Enlace directo al vídeo de YouTube.
-4. **Fecha Publicación**: Fecha de publicación del vídeo.
-5. **Descripción del Vídeo**: Texto completo de la descripción del vídeo de YouTube.
-6. **Comentario Fijado**: Texto íntegro del comentario fijado (si existe).
-7. **Origen**: Indica si el recurso se encontró en la `Descripción` o en el `Comentario Fijado`.
-8. **Categoría**: Tipo de recurso (Google Doc, Notion, GitHub, Prompt en Texto, etc.).
+4. **Fecha Publicación**: Fecha de publicación del vídeo (campo `publishedAt` en BBDD).
+5. **Descripción del Vídeo**: Texto completo de la descripción del vídeo (campo `descripcion` en BBDD).
+6. **Comentario Fijado**: Texto del comentario fijado.
+7. **Origen**: Indica si el recurso se detectó en la descripción o comentario fijado.
+8. **Categoría**: Categoría del recurso (Google Doc, Notion, GitHub, Prompt en Texto, etc.).
 9. **Tipo**: `URL` o `Raw Prompt`.
-10. **Contenido Encontrado / Prompt**: La URL exacta extraída o el texto completo del Prompt.
-11. **Fragmento / Contexto**: Muestra del texto circundante donde se detectó el elemento.
+10. **Contenido Encontrado / Prompt**: La URL extraída o el texto del Prompt.
+11. **Fragmento / Contexto**: Fragmento del texto circundante.
+12. **videoId**: Identificador único del vídeo en YouTube.
+13. **plist**: Identificador de la lista de reproducción.
+14. **views**: Vistas/visualizaciones del vídeo.
+15. **thumbnail**: Enlace a la imagen miniatura del vídeo.
+16. **Ficha**: Ficha técnica estructurada generada por IA (HTML).
+17. **transcripcion**: Transcripción completa o fragmentos clave de subtítulos.
+18. **ultimaActualizacion**: Fecha y hora del último procesamiento.
+19. **estado**: Estado del registro ("alta" u otro).
