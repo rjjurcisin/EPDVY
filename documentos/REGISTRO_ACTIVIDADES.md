@@ -180,5 +180,21 @@ f:\Utilidades varias/
 - **Nota:** Whisper base en CPU ≈ 16 s por minuto de audio (50 vídeos ≈ 4-5 horas). Recomendación futura: evaluar `faster-whisper` y mantener Whisper desactivado por defecto.
 - **`documentos/PL_20260731_1925.md`**: Plan de implementación creado en el repositorio.
 
+### Actualización: 2026-07-31 (Sesión 9)
+
+#### 17. Despliegue en Producción (VPS) y Soporte de Cookies para yt-dlp
+
+- **Despliegue en producción (VPS 185.245.182.16)** ejecutado por la instancia de Hermes del VPS:
+  - Estrategia zero-downtime: clon en `/var/www/epdvy-nuevo`, build (`epdvy-app-nuevo`), pruebas en puerto 8001 y promoción.
+  - Commit desplegado: `ea04539`. Criterios de aceptación: 5/5 PASS (SSE `completed` antes de `done`, resultados cargados, botones CSV/Excel habilitados, Excel válido con 2 pestañas) + Whisper PASS* (feedback visible; descarga bloqueada por detección de bot de YouTube en IP de datacenter).
+  - Contenedor `epdvy-container` (imagen `epdvy-app-nuevo:latest`) en puerto 8000 con `--restart always`. Nginx sin cambios.
+  - Rollback disponible: imagen `epdvy-app:backup` (commit `9972c3d`). Datos respaldados en `/var/www/epdvy-datos/exports-20260731`.
+  - Volúmenes: `/var/www/epdvy-datos/exports:/app/exports` y `/var/www/epdvy-datos/whisper-cache:/root/.cache/whisper`.
+- **Soporte de cookies para yt-dlp (`extractor.py`)**: Nueva función `_get_cookie_options()` que añade `cookiefile` a las opciones de yt-dlp solo si el archivo de cookies existe (variable de entorno `YT_COOKIES`, por defecto `cookies.txt` en el directorio de trabajo). Aplicada a las 3 rutas: descarga de audio (Whisper), listado del canal y detalles del vídeo. Soluciona el bloqueo "Sign in to confirm you're not a bot" en el VPS.
+- **`.gitignore`**: Añadido `cookies.txt` (credenciales de sesión, nunca al repositorio).
+- **`documentos/PLAN_DE_PROYECTO.md`**: Nueva sección "5. Configuración Opcional (Variables de Entorno)" con `YT_COOKIES`.
+- **Verificación ad-hoc**: 4/4 comprobaciones OK (sin archivo → no rompe; con archivo → `cookiefile` presente; `YT_COOKIES` custom funciona).
+- **`documentos/PL_20260731_2040.md`**: Plan de implementación creado en el repositorio.
+
 
 

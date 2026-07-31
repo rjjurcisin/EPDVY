@@ -23,6 +23,19 @@ def get_whisper_model():
         _whisper_model = whisper.load_model("base")
     return _whisper_model
 
+def _get_cookie_options() -> dict:
+    """Devuelve las opciones de cookies para yt-dlp si el archivo configurado existe.
+
+    Variable de entorno YT_COOKIES: ruta al archivo de cookies (formato Netscape).
+    Si no está definida, se busca 'cookies.txt' en el directorio de trabajo.
+    Si el archivo no existe, no se añade la opción (no rompe nada).
+    Útil en VPS donde YouTube bloquea descargas desde IPs de datacenter.
+    """
+    cookie_path = os.environ.get("YT_COOKIES", "cookies.txt")
+    if cookie_path and os.path.exists(cookie_path):
+        return {"cookiefile": cookie_path}
+    return {}
+
 def obtener_transcripcion_audio(video_id: str, progress_callback=None) -> str:
     """Descarga el audio del vídeo y lo transcribe usando Whisper localmente."""
     import glob
@@ -31,7 +44,8 @@ def obtener_transcripcion_audio(video_id: str, progress_callback=None) -> str:
         'format': 'bestaudio/best',
         'outtmpl': f'{base_filename}.%(ext)s',
         'quiet': True,
-        'no_warnings': True
+        'no_warnings': True,
+        **_get_cookie_options(),
     }
     
     logger.info(f"Descargando audio para fallback de transcripción ({video_id})...")
@@ -270,6 +284,7 @@ def fetch_channel_videos_and_items(
         "quiet": True,
         "no_warnings": True,
         "ignoreerrors": True,
+        **_get_cookie_options(),
     }
 
     try:
@@ -305,6 +320,7 @@ def fetch_channel_videos_and_items(
         "max_comments": 10,  # Pinned comment is usually in top comments
         "skip_download": True,
         "ignoreerrors": True,
+        **_get_cookie_options(),
     }
 
     for idx, video in enumerate(video_entries, 1):

@@ -77,3 +77,13 @@ Cada fila del documento generado incluye las siguientes 19 columnas:
 17. **transcripcion**: Transcripción completa o fragmentos clave de subtítulos.
 18. **ultimaActualizacion**: Fecha y hora del último procesamiento.
 19. **estado**: Estado del registro ("alta" u otro).
+
+---
+
+## 5. Configuración Opcional (Variables de Entorno)
+
+| Variable | Descripción | Valor por defecto |
+|---|---|---|
+| `YT_COOKIES` | Ruta al archivo de cookies de YouTube (formato Netscape) que yt-dlp usará para autenticarse y evitar bloqueos por detección de bots (típico en VPS/IPs de datacenter). Si el archivo no existe, la opción se omite y el comportamiento es el normal. | `cookies.txt` (en el directorio de trabajo) |
+
+El archivo `cookies.txt` está excluido de Git (`.gitignore`) por contener credenciales de sesión. En el despliegue Docker del VPS se monta como volumen de solo lectura en `/app/cookies.txt` (o la ruta indicada por `YT_COOKIES`).
