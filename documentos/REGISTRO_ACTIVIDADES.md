@@ -196,5 +196,14 @@ f:\Utilidades varias/
 - **Verificación ad-hoc**: 4/4 comprobaciones OK (sin archivo → no rompe; con archivo → `cookiefile` presente; `YT_COOKIES` custom funciona).
 - **`documentos/PL_20260731_2040.md`**: Plan de implementación creado en el repositorio.
 
+#### 18. Sincronización con Producción: Fix de Formato de Audio y JS Runtime (deno) para yt-dlp
+
+- **Contexto:** durante el despliegue de cookies en el VPS, la descarga de audio (Whisper) fallaba por dos motivos adicionales: selector de formato (`bestaudio/best` → no disponible para algunos vídeos) y ausencia de runtime JavaScript para resolver el challenge anti-bot de YouTube (`n challenge solving failed`).
+- **`extractor.py`** (`obtener_transcripcion_audio`): `'format': 'bestaudio[ext=m4a]/bestaudio'` + `'js_runtimes': {'deno': {}}`.
+- **`Dockerfile`**: añadidos `nodejs`, `curl`, `unzip`; instalación de **deno** (`/usr/local/bin/deno`); `pip install "yt-dlp[default]"`.
+- **Resultado en producción:** deno resuelve el challenge ✅, cookies autenticadas aceptadas ✅. Queda un **bloqueo temporal de IP** por YouTube (externo, se levanta solo) y la **degradación de cookies** por reescritura de yt-dlp (re-subir archivo fresco si vuelve a fallar).
+- **Verificación ad-hoc:** import sin errores, `ydl_opts` con formato y `js_runtimes` correctos, `_get_cookie_options()` funcional con `cookies.txt` presente (archivo gitignoreado).
+- **`documentos/PL_20260731_2040.md`**: actualizado con la Parte 3.
+
 
 

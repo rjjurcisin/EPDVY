@@ -41,11 +41,12 @@ def obtener_transcripcion_audio(video_id: str, progress_callback=None) -> str:
     import glob
     base_filename = f"temp_audio_{video_id}"
     ydl_opts = {
-        'format': 'bestaudio/best',
+        'format': 'bestaudio[ext=m4a]/bestaudio',
         'outtmpl': f'{base_filename}.%(ext)s',
         'quiet': True,
         'no_warnings': True,
         **_get_cookie_options(),
+        'js_runtimes': {'deno': {}},
     }
     
     logger.info(f"Descargando audio para fallback de transcripción ({video_id})...")
