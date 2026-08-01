@@ -223,5 +223,16 @@ f:\Utilidades varias/
 - **`documentos/PL_20260801_2003.md`**: plan de implementación creado en el repositorio.
 - **Pendiente:** despliegue de ActBBDD en el VPS (puerto 3000 ocupado por CataVideo → otro puerto o Nginx) y decisión de sincronizar contra producción.
 
+#### 20. Despliegue de ActBBDD en Producción (VPS Contabo)
+
+- **Contexto:** una vez verificada la herramienta en local (sync 148+122, verificación 27/27 PASS, fix del botón «Actualizar BBDD» siempre visible con verificación 12/12 PASS), se desplegó en producción.
+- **Arquitectura:** Nginx (puerto público **3001**, `server_name actbbdd`) → gunicorn (127.0.0.1:3100, 2 workers) → MongoDB local de producción (youtube_db, 6.553 vídeos).
+- **Componentes creados en el VPS:** `/var/www/actbbdd/` (código subido por SFTP + venv Python 3.12 con Flask 3.1.3, pymongo 4.17.0, openpyxl 3.1.5, gunicorn 26.0.0), servicio systemd `actbbdd.service` (Restart=always, habilitado), config Nginx `sites-available/actbbdd` (proxy_pass + client_max_body_size 20m), UFW `allow 3001/tcp`.
+- **Verificación:** interna `curl 127.0.0.1:3100/api/estado` → OK; **externa desde el PC local** `http://185.245.182.16:3001/` → HTTP 200 y `/api/estado` → `videos_en_bbdd: 6553`. Servicio `active`, sin errores en journalctl.
+- **Índices MongoDB replicados del VPS a local** (tras consultarlos con mongosh): `videos.videoId_1` (único), `videos.Canal_1`, `videos.plist_1`, `usuarios.email_1` (único), `user_videos.usuario_1_videoId_1` (único compuesto), `favoritos.email_1_videoId_1` (único compuesto).
+- **Actualización de dependencias en producción:** ya estaban en sus últimas versiones; servicio reiniciado y verificado.
+- **Pendiente/riesgo:** ActBBDD no tiene autenticación y está expuesta en internet (3001); se recomienda htpasswd en Nginx o restricción por IP. El botón «Actualizar BBDD» modifica datos de producción.
+- **`documentos/PL_20260801_2023.md`**: plan de despliegue creado en el repositorio.
+
 
 
