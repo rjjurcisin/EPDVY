@@ -58,3 +58,25 @@ python run.py
 ## 4. Notas para Desarrolladores
 
 Las reglas de desarrollo, convenciones de idioma y directrices del proyecto se encuentran documentadas en el archivo **`CLAUDE.md`** ubicado en la raíz del proyecto. Cualquier agente de IA o colaborador debe leerlo antes de realizar modificaciones.
+
+---
+
+## 5. Herramienta ActBBDD (Actualización de la Base de Datos MongoDB)
+
+**ActBBDD** es una herramienta web auxiliar que actualiza la base de datos MongoDB `youtube_db` (colección `videos`) a partir de los archivos Excel exportados por el extractor.
+
+### Requisitos
+- MongoDB accesible en `MONGO_URI` (por defecto `mongodb://127.0.0.1:27017`).
+- Librería `pymongo` (instalada en `venv_win`).
+
+### Iniciar ActBBDD
+```bash
+unset PYTHONPATH && ./venv_win/Scripts/python.exe actbbdd/actbbdd.py
+```
+Se abrirá en `http://127.0.0.1:3000`. (Variables de entorno: `MONGO_URI`, `DB_NAME`, `PORT`.)
+
+### Uso paso a paso
+1. **Cargar el fichero**: pulsa «Seleccionar archivo», elige el `.xlsx` exportado por el extractor (p. ej. `prompts_youtube_extraidos.xlsx`) y pulsa **«📂 Cargar y analizar»**.
+2. **Revisar estadísticas**: verás el número total de registros, los prompts por tipo (Raw Prompt / URL), los prompts por categoría y los canales diferentes del fichero.
+3. **Actualizar la BBDD**: pulsa **«🚀 Actualizar BBDD»**. La herramienta inserta los `videoId` nuevos y actualiza los existentes (siempre `views`; el resto de campos solo si están vacíos en la BBDD; los recursos se añaden al array `recursos` sin duplicados).
+4. **Resultado**: se muestra el resumen de la sincronización (insertados, actualizados, sin cambios y errores).

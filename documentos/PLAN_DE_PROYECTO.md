@@ -87,3 +87,33 @@ Cada fila del documento generado incluye las siguientes 19 columnas:
 | `YT_COOKIES` | Ruta al archivo de cookies de YouTube (formato Netscape) que yt-dlp usará para autenticarse y evitar bloqueos por detección de bots (típico en VPS/IPs de datacenter). Si el archivo no existe, la opción se omite y el comportamiento es el normal. | `cookies.txt` (en el directorio de trabajo) |
 
 El archivo `cookies.txt` está excluido de Git (`.gitignore`) por contener credenciales de sesión. En el despliegue Docker del VPS se monta como volumen de solo lectura en `/app/cookies.txt` (o la ruta indicada por `YT_COOKIES`).
+
+---
+
+## 6. Herramienta ActBBDD (Actualización de Base de Datos MongoDB)
+
+**ActBBDD** es una herramienta web auxiliar (carpeta `actbbdd/`) que permite actualizar la base de datos MongoDB `youtube_db` (colección `videos`) a partir de los archivos Excel exportados por el extractor.
+
+### Flujo de uso
+1. Subir el archivo `.xlsx` (hoja «Recursos y Prompts Encontrados») por la interfaz web.
+2. La herramienta muestra estadísticas del fichero: registros totales, prompts por tipo (Raw Prompt/URL), prompts por categoría y canales diferentes.
+3. Pulsar «Actualizar BBDD» para sincronizar con MongoDB.
+
+### Reglas de sincronización
+- **`videoId` nuevo** → se inserta el documento completo (sin `Ficha`, `Transcripcion`, `Resumen` ni `vector_resumen`, que se ignoran por decisión de negocio).
+- **`videoId` existente** → `views` se actualiza siempre; los campos base solo si están vacíos/ausentes en la BBDD; los recursos se incorporan al array `recursos` sin duplicados.
+- Los recursos extraídos (enlaces y prompts) se guardan como **array embebido** `recursos: [{comentario_fijado, origen, categoria, tipo, contenido, fragmento}]`.
+
+### Endpoints
+| Endpoint | Función |
+|---|---|
+| `GET /` | Interfaz web |
+| `GET /api/estado` | Estado de la BBDD (nº de vídeos) |
+| `POST /api/cargar` | Subir Excel y obtener estadísticas |
+| `POST /api/actualizar` | Sincronizar el Excel con MongoDB |
+
+### Configuración
+Variables de entorno: `MONGO_URI` (default `mongodb://127.0.0.1:27017`), `DB_NAME` (default `youtube_db`), `PORT` (default `3000`). La base de datos `youtube_db` es **compartida** con la aplicación CataVideo (Node.js, puerto 3000 en el VPS Contabo).
+
+### Dependencias
+- **`pymongo`** (nueva): cliente MongoDB para Python. Instalada en `venv_win`.

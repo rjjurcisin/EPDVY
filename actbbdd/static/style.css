@@ -1,0 +1,140 @@
+/* ActBBDD — Estilos sencillos en modo oscuro, coherentes con el proyecto */
+:root {
+    --fondo: #0f1117;
+    --tarjeta: #1a1d27;
+    --borde: #2a2f3d;
+    --texto: #e6e8ee;
+    --texto-suave: #9aa3b5;
+    --acento: #4f8cff;
+    --exito: #2ecc71;
+    --peligro: #e74c3c;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+    font-family: "Segoe UI", "Plus Jakarta Sans", system-ui, sans-serif;
+    background: var(--fondo);
+    color: var(--texto);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.cabecera {
+    text-align: center;
+    padding: 28px 16px 16px;
+    border-bottom: 1px solid var(--borde);
+    background: linear-gradient(180deg, #141826 0%, var(--fondo) 100%);
+}
+
+.cabecera h1 { font-size: 1.9rem; letter-spacing: 0.5px; }
+.subtitulo { color: var(--texto-suave); margin-top: 6px; font-size: 0.95rem; }
+.subtitulo code, .ayuda code { background: #232838; padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+
+.contenedor {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 24px 16px;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    flex: 1;
+}
+
+.tarjeta {
+    background: var(--tarjeta);
+    border: 1px solid var(--borde);
+    border-radius: 14px;
+    padding: 20px;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+}
+
+.tarjeta h2 { font-size: 1.15rem; margin-bottom: 10px; }
+.tarjeta h3 { font-size: 0.95rem; margin: 16px 0 8px; color: var(--texto-suave); }
+.ayuda { color: var(--texto-suave); font-size: 0.9rem; margin-bottom: 14px; }
+
+.fila-carga { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+.input-archivo {
+    flex: 1;
+    min-width: 220px;
+    background: #10131c;
+    border: 1px solid var(--borde);
+    border-radius: 8px;
+    color: var(--texto);
+    padding: 10px 12px;
+    font-size: 0.9rem;
+}
+
+.btn {
+    border: none;
+    border-radius: 8px;
+    padding: 11px 18px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: filter 0.15s ease, transform 0.1s ease;
+    color: #fff;
+}
+.btn:hover { filter: brightness(1.15); }
+.btn:active { transform: scale(0.98); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.btn-primario { background: var(--acento); }
+.btn-actualizar {
+    background: linear-gradient(90deg, #27ae60, #2ecc71);
+    font-size: 1.05rem;
+    padding: 13px 26px;
+    width: 100%;
+}
+
+.mensaje { margin-top: 12px; font-size: 0.9rem; color: var(--texto-suave); min-height: 1.2em; }
+.mensaje.error { color: var(--peligro); }
+.mensaje.ok { color: var(--exito); }
+
+.oculto { display: none !important; }
+
+/* Resumen */
+.grid-resumen {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    margin-bottom: 8px;
+}
+.caja-resumen {
+    background: #10131c;
+    border: 1px solid var(--borde);
+    border-radius: 10px;
+    padding: 14px;
+    text-align: center;
+}
+.numero { display: block; font-size: 1.8rem; font-weight: 700; color: var(--acento); }
+.etiqueta { font-size: 0.8rem; color: var(--texto-suave); }
+
+/* Tablas */
+.tabla-stats { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.tabla-stats th, .tabla-stats td {
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--borde);
+}
+.tabla-stats th { color: var(--texto-suave); font-weight: 600; }
+.tabla-stats td:last-child { text-align: right; font-weight: 600; }
+
+/* Resultado */
+.resultado {
+    margin-top: 16px;
+    background: #10131c;
+    border: 1px solid var(--borde);
+    border-radius: 10px;
+    padding: 14px 18px;
+}
+.resultado h3 { margin: 0 0 8px; color: var(--exito); }
+#lista-resultado { list-style: none; font-size: 0.92rem; }
+#lista-resultado li { padding: 4px 0; border-bottom: 1px dashed var(--borde); }
+#lista-resultado li:last-child { border-bottom: none; }
+#lista-resultado .num { font-weight: 700; color: var(--acento); }
+
+.pie { text-align: center; color: var(--texto-suave); font-size: 0.8rem; padding: 18px; }

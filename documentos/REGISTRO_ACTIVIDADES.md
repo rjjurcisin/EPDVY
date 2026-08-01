@@ -205,5 +205,23 @@ f:\Utilidades varias/
 - **Verificación ad-hoc:** import sin errores, `ydl_opts` con formato y `js_runtimes` correctos, `_get_cookie_options()` funcional con `cookies.txt` presente (archivo gitignoreado).
 - **`documentos/PL_20260731_2040.md`**: actualizado con la Parte 3.
 
+### Actualización: 2026-08-01 (Sesión 10)
+
+#### 19. Herramienta ActBBDD — Sincronización Excel → MongoDB (youtube_db)
+
+- **Contexto:** el usuario quiere avanzar hacia el propósito final de la extracción: actualizar la base de datos MongoDB compartida (`youtube_db`, mantenida por CataVideo) con los datos de los Excels exportados. Se definieron reglas de sincronización y correspondencia de campos (análisis semántico, no por nombres).
+- **Correspondencia Excel → `videos`:** 12 columnas con correspondencia directa/semántica (`Canal`, `Titulo`, `URL`, `publishedAt`, `descripcion`, `videoId`, `plist`, `views`, `thumbnail`, `ultimaActualizacion`, `estado`); 6 columnas sin campo previo (Comentario Fijado, Origen, Categoría, Tipo, Contenido/Prompt, Fragmento) se incorporan como **array embebido `recursos`**; `Ficha` y `transcripcion` se ignoran (no se usan por ahora); `Resumen` se ignora (duplicado de `descripcion`); `vector_resumen` se ignora (sin datos para poblarlo).
+- **Reglas de sync:** videoId nuevo → INSERT completo; videoId existente → `views` siempre, campos base solo si vacíos/ausentes en BBDD, recursos sin duplicados; filas sin videoId se omiten.
+- **Nueva herramienta `actbbdd/`** (Flask, puerto 3000 configurable, `MONGO_URI`/`DB_NAME` por env):
+  - `actbbdd/actbbdd.py` — servidor + API (`GET /api/estado`, `POST /api/cargar`, `POST /api/actualizar`).
+  - `actbbdd/static/index.html`, `style.css`, `app.js` — interfaz sencilla en español (subida del Excel por GUI, estadísticas del fichero y botón «Actualizar BBDD»).
+- **Dependencia nueva:** `pymongo` (documentada en PLAN_DE_PROYECTO.md, sección 6).
+- **BBDD local:** MongoDB 8.0 arrancado manualmente (servicio Windows detenido, sin admin); `mongodump` de producción (Contabo) restaurado en local: `videos` 6.553, `usuarios` 7, `user_videos` 6.624, `favoritos` 2.
+- **Verificación real:** carga de `exports/prompts_youtube_extraidos.xlsx` (270 registros, 40 Raw Prompt, 19 canales) → sincronización: **148 insertados + 122 actualizados, 0 errores** (6.553 → 6.701 vídeos). Documentos insertados sin campos ignorados, `views` entero, `recursos` con los 6 campos, antiguos intactos. Interfaz verificada en navegador.
+- **`documentos/PLAN_DE_PROYECTO.md`**: sección 6 (ActBBDD).
+- **`documentos/GUIA_DE_USO.md`**: sección 5 (uso de ActBBDD).
+- **`documentos/PL_20260801_2003.md`**: plan de implementación creado en el repositorio.
+- **Pendiente:** despliegue de ActBBDD en el VPS (puerto 3000 ocupado por CataVideo → otro puerto o Nginx) y decisión de sincronizar contra producción.
+
 
 

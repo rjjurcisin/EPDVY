@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ActBBDD — Actualización de Base de Datos</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header class="cabecera">
+        <h1>⚙️ ActBBDD</h1>
+        <p class="subtitulo">Actualización de la base de datos <code>youtube_db</code> desde archivos Excel del extractor</p>
+    </header>
+
+    <main class="contenedor">
+
+        <!-- Estado de la BBDD -->
+        <section class="tarjeta" id="seccion-estado">
+            <h2>📡 Estado de la base de datos</h2>
+            <p id="texto-estado">Consultando MongoDB…</p>
+        </section>
+
+        <!-- Carga del Excel -->
+        <section class="tarjeta">
+            <h2>📄 Cargar archivo Excel</h2>
+            <p class="ayuda">Selecciona el archivo <code>.xlsx</code> exportado por el extractor (hoja «Recursos y Prompts Encontrados»).</p>
+            <div class="fila-carga">
+                <input type="file" id="input-archivo" accept=".xlsx" class="input-archivo">
+                <button id="btn-cargar" class="btn btn-primario">📂 Cargar y analizar</button>
+            </div>
+            <p id="mensaje-carga" class="mensaje"></p>
+        </section>
+
+        <!-- Actualización (siempre visible; el botón se habilita al cargar el fichero) -->
+        <section class="tarjeta" id="seccion-actualizar">
+            <h2>🔄 Actualizar base de datos</h2>
+            <p class="ayuda">
+                Después de cargar y revisar el fichero, pulsa este botón para sincronizar con la colección
+                <code>videos</code>: inserta los <code>videoId</code> nuevos, actualiza siempre <code>views</code>
+                y rellena solo los campos vacíos de los existentes.
+            </p>
+            <button id="btn-actualizar" class="btn btn-actualizar" disabled>🚀 Actualizar BBDD</button>
+            <div id="panel-resultado" class="resultado oculto">
+                <h3>✅ Resultado de la sincronización</h3>
+                <ul id="lista-resultado"></ul>
+            </div>
+            <p id="mensaje-actualizar" class="mensaje"></p>
+        </section>
+
+        <!-- Estadísticas del Excel -->
+        <section class="tarjeta oculto" id="seccion-stats">
+            <h2>📊 Estadísticas del fichero</h2>
+            <div class="grid-resumen">
+                <div class="caja-resumen">
+                    <span class="numero" id="stat-registros">0</span>
+                    <span class="etiqueta">Registros totales</span>
+                </div>
+                <div class="caja-resumen">
+                    <span class="numero" id="stat-canales">0</span>
+                    <span class="etiqueta">Canales diferentes</span>
+                </div>
+                <div class="caja-resumen">
+                    <span class="numero" id="stat-prompts">0</span>
+                    <span class="etiqueta">Prompts (Raw Prompt)</span>
+                </div>
+                <div class="caja-resumen">
+                    <span class="numero" id="stat-urls">0</span>
+                    <span class="etiqueta">Enlaces (URL)</span>
+                </div>
+            </div>
+
+            <h3>Prompts por tipo</h3>
+            <table class="tabla-stats" id="tabla-tipos">
+                <thead><tr><th>Tipo</th><th>Cantidad</th></tr></thead>
+                <tbody></tbody>
+            </table>
+
+            <h3>Prompts (Raw Prompt) por categoría</h3>
+            <table class="tabla-stats" id="tabla-prompts-cat">
+                <thead><tr><th>Categoría</th><th>Cantidad</th></tr></thead>
+                <tbody></tbody>
+            </table>
+
+            <h3>Recursos por categoría</h3>
+            <table class="tabla-stats" id="tabla-categorias">
+                <thead><tr><th>Categoría</th><th>Cantidad</th></tr></thead>
+                <tbody></tbody>
+            </table>
+        </section>
+
+    </main>
+
+    <footer class="pie">
+        <p>ActBBDD · Extractor de Prompts y Documentos en Vídeos de YouTube</p>
+    </footer>
+
+    <script src="app.js"></script>
+</body>
+</html>
